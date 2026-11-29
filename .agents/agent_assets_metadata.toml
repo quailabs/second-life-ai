@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "0-T9Z3TiLDa_DINdSJw9K"
+uri = "file://artifacts/bess-mobile/assets/images/icon.png"
+type = "image"
+title = "BESS app icon"

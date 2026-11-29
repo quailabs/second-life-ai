@@ -1,0 +1,936 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: profiles
+    description: Consumption profile operations
+  - name: tariffs
+    description: Electricity tariff operations
+  - name: simulations
+    description: BESS simulation operations
+  - name: scenarios
+    description: Scenario comparison operations
+  - name: dashboard
+    description: Dashboard summary operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /profiles:
+    get:
+      operationId: listProfiles
+      tags: [profiles]
+      summary: List consumption profiles
+      description: Returns all available consumption profiles
+      responses:
+        "200":
+          description: List of profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ConsumptionProfile"
+
+  /profiles/{id}:
+    get:
+      operationId: getProfile
+      tags: [profiles]
+      summary: Get a consumption profile with hourly data
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Profile with hourly data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConsumptionProfileDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /tariffs:
+    get:
+      operationId: listTariffs
+      tags: [tariffs]
+      summary: List electricity tariffs
+      description: Returns all available electricity tariffs
+      responses:
+        "200":
+          description: List of tariffs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ElectricityTariff"
+
+  /tariffs/{id}:
+    get:
+      operationId: getTariff
+      tags: [tariffs]
+      summary: Get a tariff with period pricing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Tariff with periods
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ElectricityTariffDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /simulations:
+    get:
+      operationId: listSimulations
+      tags: [simulations]
+      summary: List all simulations
+      responses:
+        "200":
+          description: List of simulations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Simulation"
+
+    post:
+      operationId: createSimulation
+      tags: [simulations]
+      summary: Run a new BESS simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSimulationBody"
+      responses:
+        "201":
+          description: Simulation created and executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /simulations/{id}:
+    get:
+      operationId: getSimulation
+      tags: [simulations]
+      summary: Get simulation details with results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Simulation with full results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteSimulation
+      tags: [simulations]
+      summary: Delete a simulation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /simulations/{id}/hourly:
+    get:
+      operationId: getSimulationHourly
+      tags: [simulations]
+      summary: Get hourly simulation data for charts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hourly simulation data
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HourlySimulationData"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /simulations/sensitivity:
+    post:
+      operationId: runSensitivityAnalysis
+      tags: [simulations]
+      summary: Run sensitivity analysis sweeping battery capacity
+      description: Executes multiple BESS simulations varying battery capacity to find the optimal sizing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SensitivityAnalysisBody"
+      responses:
+        "200":
+          description: Sensitivity analysis results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SensitivityAnalysisResponse"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /scenarios:
+    get:
+      operationId: listScenarios
+      tags: [scenarios]
+      summary: List all scenarios
+      responses:
+        "200":
+          description: List of scenarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Scenario"
+
+    post:
+      operationId: createScenario
+      tags: [scenarios]
+      summary: Create a comparison scenario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScenarioBody"
+      responses:
+        "201":
+          description: Scenario created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Scenario"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /scenarios/{id}:
+    get:
+      operationId: getScenario
+      tags: [scenarios]
+      summary: Get scenario with its simulations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Scenario with simulations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScenarioDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    delete:
+      operationId: deleteScenario
+      tags: [scenarios]
+      summary: Delete a scenario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /scenarios/{id}/simulations:
+    post:
+      operationId: addSimulationToScenario
+      tags: [scenarios]
+      summary: Add a simulation to a scenario
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddSimulationToScenarioBody"
+      responses:
+        "200":
+          description: Simulation added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScenarioDetail"
+        "400":
+          description: Invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary metrics
+      description: Returns aggregated KPIs across all simulations
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-simulations:
+    get:
+      operationId: getRecentSimulations
+      tags: [dashboard]
+      summary: Get most recent simulations
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 5
+      responses:
+        "200":
+          description: Recent simulations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Simulation"
+
+  /dashboard/savings-by-model:
+    get:
+      operationId: getSavingsByModel
+      tags: [dashboard]
+      summary: Get savings breakdown by business model
+      description: Returns total savings grouped by business model type
+      responses:
+        "200":
+          description: Savings by model
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SavingsByModel"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    ConsumptionProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+          description: "Type of C&I installation (oficina, fabrica, comercio)"
+        peakKw:
+          type: number
+        avgKw:
+          type: number
+        annualKwh:
+          type: number
+        description:
+          type: string
+      required:
+        - id
+        - name
+        - type
+        - peakKw
+        - avgKw
+        - annualKwh
+        - description
+
+    ConsumptionProfileDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          type: string
+        peakKw:
+          type: number
+        avgKw:
+          type: number
+        annualKwh:
+          type: number
+        description:
+          type: string
+        hourlyData:
+          type: array
+          items:
+            $ref: "#/components/schemas/HourlyConsumption"
+      required:
+        - id
+        - name
+        - type
+        - peakKw
+        - avgKw
+        - annualKwh
+        - description
+        - hourlyData
+
+    HourlyConsumption:
+      type: object
+      properties:
+        hour:
+          type: integer
+        kwh:
+          type: number
+      required:
+        - hour
+        - kwh
+
+    ElectricityTariff:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          description: "Tariff type (2.0TD, 3.0TD, 6.1TD)"
+      required:
+        - id
+        - name
+        - description
+        - type
+
+    ElectricityTariffDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/TariffPeriod"
+      required:
+        - id
+        - name
+        - description
+        - type
+        - periods
+
+    TariffPeriod:
+      type: object
+      properties:
+        period:
+          type: string
+        priceEurKwh:
+          type: number
+        startHour:
+          type: integer
+        endHour:
+          type: integer
+      required:
+        - period
+        - priceEurKwh
+        - startHour
+        - endHour
+
+    CreateSimulationBody:
+      type: object
+      properties:
+        name:
+          type: string
+        profileId:
+          type: integer
+        tariffId:
+          type: integer
+        batteryCapacityKwh:
+          type: number
+          description: "Battery capacity in kWh"
+        batteryPowerKw:
+          type: number
+          description: "Battery power in kW"
+        batteryEfficiency:
+          type: number
+          description: "Round-trip efficiency (0-1)"
+          default: 0.9
+        businessModel:
+          type: string
+          description: "Business model: load_shifting, peak_shaving, arbitrage, surplus, temporal_decoupling"
+        batteryCostEurKwh:
+          type: number
+          description: "Battery cost in EUR/kWh for ROI calculation"
+          default: 350
+      required:
+        - name
+        - profileId
+        - tariffId
+        - batteryCapacityKwh
+        - batteryPowerKw
+        - businessModel
+
+    Simulation:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        profileId:
+          type: integer
+        tariffId:
+          type: integer
+        batteryCapacityKwh:
+          type: number
+        batteryPowerKw:
+          type: number
+        batteryEfficiency:
+          type: number
+        businessModel:
+          type: string
+        batteryCostEurKwh:
+          type: number
+        annualSavingsEur:
+          type: number
+        roiYears:
+          type: number
+        peakReductionPct:
+          type: number
+        selfConsumptionPct:
+          type: number
+        profileName:
+          type: string
+        tariffName:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - profileId
+        - tariffId
+        - batteryCapacityKwh
+        - batteryPowerKw
+        - batteryEfficiency
+        - businessModel
+        - batteryCostEurKwh
+        - annualSavingsEur
+        - roiYears
+        - peakReductionPct
+        - selfConsumptionPct
+        - profileName
+        - tariffName
+        - createdAt
+
+    SimulationResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        profileId:
+          type: integer
+        tariffId:
+          type: integer
+        batteryCapacityKwh:
+          type: number
+        batteryPowerKw:
+          type: number
+        batteryEfficiency:
+          type: number
+        businessModel:
+          type: string
+        batteryCostEurKwh:
+          type: number
+        annualSavingsEur:
+          type: number
+        roiYears:
+          type: number
+        peakReductionPct:
+          type: number
+        selfConsumptionPct:
+          type: number
+        costWithoutBess:
+          type: number
+        costWithBess:
+          type: number
+        profileName:
+          type: string
+        tariffName:
+          type: string
+        createdAt:
+          type: string
+        monthlyBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/MonthlySavings"
+      required:
+        - id
+        - name
+        - profileId
+        - tariffId
+        - batteryCapacityKwh
+        - batteryPowerKw
+        - batteryEfficiency
+        - businessModel
+        - batteryCostEurKwh
+        - annualSavingsEur
+        - roiYears
+        - peakReductionPct
+        - selfConsumptionPct
+        - costWithoutBess
+        - costWithBess
+        - profileName
+        - tariffName
+        - createdAt
+        - monthlyBreakdown
+
+    MonthlySavings:
+      type: object
+      properties:
+        month:
+          type: integer
+        costWithout:
+          type: number
+        costWith:
+          type: number
+        savings:
+          type: number
+      required:
+        - month
+        - costWithout
+        - costWith
+        - savings
+
+    HourlySimulationData:
+      type: object
+      properties:
+        hour:
+          type: integer
+        consumption:
+          type: number
+        gridPurchase:
+          type: number
+        batteryCharge:
+          type: number
+        batteryDischarge:
+          type: number
+        stateOfCharge:
+          type: number
+        tariffPrice:
+          type: number
+      required:
+        - hour
+        - consumption
+        - gridPurchase
+        - batteryCharge
+        - batteryDischarge
+        - stateOfCharge
+        - tariffPrice
+
+    SensitivityAnalysisBody:
+      type: object
+      properties:
+        profileId:
+          type: integer
+        tariffId:
+          type: integer
+        businessModel:
+          type: string
+        batteryPowerKw:
+          type: number
+        batteryEfficiency:
+          type: number
+        batteryCostEurKwh:
+          type: number
+        minCapacityKwh:
+          type: number
+        maxCapacityKwh:
+          type: number
+        steps:
+          type: integer
+          description: Number of capacity points to evaluate (max 20)
+      required:
+        - profileId
+        - tariffId
+        - businessModel
+        - batteryPowerKw
+        - minCapacityKwh
+        - maxCapacityKwh
+        - steps
+
+    SensitivityAnalysisResponse:
+      type: object
+      properties:
+        profileName:
+          type: string
+        tariffName:
+          type: string
+        businessModel:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/SensitivityPoint"
+        optimalCapacityKwh:
+          type: number
+          description: Capacity with the lowest ROI (best payback)
+      required:
+        - profileName
+        - tariffName
+        - businessModel
+        - points
+        - optimalCapacityKwh
+
+    SensitivityPoint:
+      type: object
+      properties:
+        capacityKwh:
+          type: number
+        annualSavingsEur:
+          type: number
+        roiYears:
+          type: number
+        peakReductionPct:
+          type: number
+        selfConsumptionPct:
+          type: number
+        capexEur:
+          type: number
+      required:
+        - capacityKwh
+        - annualSavingsEur
+        - roiYears
+        - peakReductionPct
+        - selfConsumptionPct
+        - capexEur
+
+    CreateScenarioBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required:
+        - name
+
+    AddSimulationToScenarioBody:
+      type: object
+      properties:
+        simulationId:
+          type: integer
+      required:
+        - simulationId
+
+    Scenario:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        simulationCount:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - simulationCount
+        - createdAt
+
+    ScenarioDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        simulations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Simulation"
+      required:
+        - id
+        - name
+        - createdAt
+        - simulations
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalSimulations:
+          type: integer
+        totalScenarios:
+          type: integer
+        avgSavingsEur:
+          type: number
+        avgRoiYears:
+          type: number
+        avgPeakReduction:
+          type: number
+        avgSelfConsumption:
+          type: number
+        bestSimulation:
+          $ref: "#/components/schemas/Simulation"
+      required:
+        - totalSimulations
+        - totalScenarios
+        - avgSavingsEur
+        - avgRoiYears
+        - avgPeakReduction
+        - avgSelfConsumption
+
+    SavingsByModel:
+      type: object
+      properties:
+        businessModel:
+          type: string
+        totalSavings:
+          type: number
+        simulationCount:
+          type: integer
+        avgRoiYears:
+          type: number
+      required:
+        - businessModel
+        - totalSavings
+        - simulationCount
+        - avgRoiYears

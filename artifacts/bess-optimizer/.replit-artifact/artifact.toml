@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "BESS Optimizer"
+version = "1.0.0"
+id = "artifacts/bess-optimizer"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 26001
+
+[services.development]
+run = "pnpm --filter @workspace/bess-optimizer run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bess-optimizer", "run", "build" ]
+publicDir = "artifacts/bess-optimizer/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26001"
+BASE_PATH = "/"
