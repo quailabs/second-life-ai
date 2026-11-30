@@ -1,9 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "second-life-ai",
+  "main": "./worker.js",
   "compatibility_date": "2026-11-30",
+  "vars": {
+    "API_ORIGIN": "https://second-life-ai-api.onrender.com"
+  },
   "assets": {
     "directory": "./dist/public",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   }
 }
